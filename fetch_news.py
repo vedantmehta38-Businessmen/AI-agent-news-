@@ -139,37 +139,37 @@ TEMPLATE = r"""<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="refresh" content="3600">
-<meta name="theme-color" content="#0a4a6e">
+<meta name="theme-color" content="#021200">
 <title>AI News Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--sky:#c6ecfc;--frame:#d8f1fd;--navy:#0a4a6e;--navy2:#14628c;--mint:#e4f4f1;--ink:#0a3a5a;--title:#0b4d86;--muted:#587d93;--line:#dbe8f0;--card:#ffffff}
+:root{--sky:#021200;--frame:#04190a;--navy:#0f3a19;--navy2:#f28c00;--mint:#ffdcc0;--ink:#fde8d6;--title:#ffdcc0;--muted:#b9c9b3;--line:#1f5028;--card:#0b2c12;--dark:#04190a;--orange:#f28c00;--track:#14401d;--hover:rgba(255,220,192,.08);--sel:rgba(242,140,0,.2)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--sky);color:var(--ink);font:14px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 [hidden]{display:none !important}
 :focus-visible{outline:3px solid #ffb703;outline-offset:2px}
 .app{display:grid;grid-template-columns:230px 1fr;gap:16px;max-width:1500px;margin:0 auto;padding:12px;min-height:100vh}
-.side{background:var(--navy);border-radius:20px;padding:22px 16px;display:flex;flex-direction:column;align-items:stretch;gap:12px;color:#fff;box-shadow:0 6px 18px rgba(10,74,110,.25)}
-.logo{width:84px;height:84px;border-radius:50%;background:#fff;color:var(--navy);margin:0 auto 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1}
+.side{background:var(--navy);border-radius:20px;padding:22px 16px;display:flex;flex-direction:column;align-items:stretch;gap:12px;color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.logo{width:84px;height:84px;border-radius:50%;background:var(--mint);color:var(--dark);margin:0 auto 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1}
 .logo b{font-size:30px;letter-spacing:-.02em}
-.logo span{font-size:10px;font-weight:700;margin-top:3px;color:var(--navy2)}
+.logo span{font-size:10px;font-weight:700;margin-top:3px;color:var(--dark)}
 .nav{display:flex;flex-direction:column;gap:14px}
-.nav button{font:inherit;font-weight:700;font-size:14px;color:#fff;background:transparent;border:0;border-radius:999px;padding:11px 10px;cursor:pointer;text-align:center}
-.nav button.on{background:var(--mint);color:var(--ink);box-shadow:0 3px 8px rgba(0,0,0,.18)}
-.nav button:not(.on):hover{background:rgba(255,255,255,.12)}
-.sidefoot{margin-top:auto;font-size:12px;color:#bfe3f5;text-align:center;padding-top:20px}
-.main{background:var(--frame);border:2px solid #9dd8f1;border-radius:18px;padding:16px;min-width:0}
-.title{margin:0 0 14px;text-align:center;font-size:clamp(24px,3.2vw,38px);font-weight:800;color:var(--title);letter-spacing:-.01em}
+.nav button{font:inherit;font-weight:700;font-size:14px;color:var(--ink);background:transparent;border:0;border-radius:999px;padding:11px 10px;cursor:pointer;text-align:center}
+.nav button.on{background:var(--mint);color:var(--dark);box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.nav button:not(.on):hover{background:rgba(255,220,192,.12)}
+.sidefoot{margin-top:auto;font-size:12px;color:var(--muted);text-align:center;padding-top:20px}
+.main{background:var(--frame);border:2px solid var(--line);border-radius:18px;padding:16px;min-width:0}
+.title{margin:0 0 14px;text-align:center;font-family:Anton,Impact,"Arial Narrow",sans-serif;font-size:clamp(30px,4.2vw,48px);font-weight:400;color:var(--title);letter-spacing:.03em}
 .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:14px}
-.kpi{background:var(--card);border-radius:14px;box-shadow:0 3px 10px rgba(10,74,110,.12);padding-bottom:12px;text-align:center}
-.kpi:before{content:"";display:block;height:11px;background:var(--navy);border-radius:0 0 10px 10px;margin:0 16px 10px}
-.kpi b{display:block;font-size:32px;font-weight:800;line-height:1.15;color:var(--ink)}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 10px rgba(0,0,0,.35);padding-bottom:12px;text-align:center}
+.kpi:before{content:"";display:block;height:11px;background:var(--orange);border-radius:0 0 10px 10px;margin:0 16px 10px}
+.kpi b{display:block;font-family:Anton,Impact,"Arial Narrow",sans-serif;font-size:40px;font-weight:400;letter-spacing:.02em;line-height:1.15;color:var(--mint)}
 .kpi span{font-size:16px;font-weight:700;color:var(--navy2)}
 .stage{display:grid;grid-template-columns:1fr 220px;gap:14px;align-items:start}
 .pages{min-width:0}
-.card{background:var(--card);border-radius:14px;box-shadow:0 3px 10px rgba(10,74,110,.12);padding:16px;display:flex;flex-direction:column;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 10px rgba(0,0,0,.35);padding:16px;display:flex;flex-direction:column;min-width:0}
 .card h3{margin:0 0 10px;text-align:center;font-size:16px;font-weight:800;color:var(--ink)}
 .note{color:var(--muted);text-align:center;margin:18px 0}
 .ov{display:grid;grid-template-columns:1fr 1fr 1.05fr;grid-template-areas:"g d c" "a a c";gap:14px}
@@ -185,7 +185,7 @@ body{margin:0;background:var(--sky);color:var(--ink);font:14px/1.5 "Plus Jakarta
 .dsub{font-size:11px;fill:var(--muted)}
 #legend{list-style:none;margin:0;padding:0;width:100%;font-size:13px}
 #legend li{display:flex;align-items:center;gap:8px;padding:3px 4px;cursor:pointer;border-radius:6px}
-#legend li:hover{background:#eef6fb}
+#legend li:hover{background:var(--hover)}
 #legend li.dim{opacity:.4}
 #legend i{width:10px;height:10px;border-radius:50%;flex:none}
 #legend b{margin-left:auto;font-weight:700;white-space:nowrap}
@@ -202,29 +202,29 @@ body{margin:0;background:var(--sky);color:var(--ink);font:14px/1.5 "Plus Jakarta
 .xl{font-size:12px;font-weight:700;fill:var(--ink)}
 .pt{cursor:pointer}
 .pt.dim{opacity:.4}
-.filters{background:var(--navy);border-radius:20px;padding:18px 16px;color:#fff;display:flex;flex-direction:column;gap:6px}
+.filters{background:var(--navy);border-radius:20px;padding:18px 16px;color:var(--ink);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
 .filters label{font-weight:700;font-size:14px;margin-top:10px}
 .filters label:first-child{margin-top:0}
-.filters select,.filters input{width:100%;font:inherit;font-weight:700;font-size:13px;color:var(--ink);background:#fff;border:0;border-radius:5px;padding:8px 9px}
-.filters button{margin-top:16px;font:inherit;font-weight:700;color:var(--ink);background:var(--mint);border:0;border-radius:999px;padding:9px;cursor:pointer}
+.filters select,.filters input{width:100%;font:inherit;font-weight:700;font-size:13px;color:var(--dark);background:var(--mint);border:0;border-radius:5px;padding:8px 9px}
+.filters button{margin-top:16px;font:inherit;font-weight:700;color:var(--dark);background:var(--orange);border:0;border-radius:999px;padding:9px;cursor:pointer}
 .tw{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th{text-align:left;font-weight:800;color:var(--navy2);padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 tr[data-cat],tr[data-src]{cursor:pointer}
-tr[data-cat]:hover,tr[data-src]:hover{background:#eef6fb}
-tr.sel{background:#dff0f9}
+tr[data-cat]:hover,tr[data-src]:hover{background:var(--hover)}
+tr.sel{background:var(--sel)}
 td a{color:var(--ink);font-weight:600;text-decoration:none}
 td a:hover{text-decoration:underline}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
 .sr{display:grid;grid-template-columns:72px 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
 .sr:first-child{border-top:0}
-.st{position:relative;width:72px;height:56px;border-radius:8px;overflow:hidden;background:#dcecf5;display:flex;align-items:center;justify-content:center;font-size:24px}
+.st{position:relative;width:72px;height:56px;border-radius:8px;overflow:hidden;background:var(--track);display:flex;align-items:center;justify-content:center;font-size:24px}
 .st img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sr h4{margin:0 0 4px;font-size:15px;line-height:1.3}
 .sr h4 a{color:var(--ink);text-decoration:none}
 .sr h4 a:hover{text-decoration:underline}
-.sr p{margin:0 0 6px;font-size:13px;color:#456b80}
+.sr p{margin:0 0 6px;font-size:13px;color:var(--muted)}
 .sm{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--muted)}
 @media (max-width:1180px){
  .ov{grid-template-columns:1fr 1fr;grid-template-areas:"g d" "c c" "a a"}
@@ -281,8 +281,8 @@ td a:hover{text-decoration:underline}
      <div class="card gc gauge">
       <h3>Fresh Stories %</h3>
       <svg viewBox="0 0 240 150" role="img" aria-label="Share of stories published in the last 24 hours">
-       <path d="M30 120 A90 90 0 0 1 210 120" fill="none" stroke="#eef1f3" stroke-width="30"/>
-       <path id="garc" d="M30 120 A90 90 0 0 1 210 120" fill="none" stroke="#0a4a6e" stroke-width="30" style="stroke-dasharray:0 283;transition:stroke-dasharray .9s ease"/>
+       <path d="M30 120 A90 90 0 0 1 210 120" fill="none" stroke="#14401d" stroke-width="30"/>
+       <path id="garc" d="M30 120 A90 90 0 0 1 210 120" fill="none" stroke="#f28c00" stroke-width="30" style="stroke-dasharray:0 283;transition:stroke-dasharray .9s ease"/>
        <text id="gtxt" class="gtxt" x="120" y="112" text-anchor="middle">0%</text>
        <text class="axg" x="30" y="143" text-anchor="middle">0%</text>
        <text class="axg" x="210" y="143" text-anchor="middle">100%</text>
@@ -342,10 +342,10 @@ td a:hover{text-decoration:underline}
 <script type="application/json" id="data">__DATA__</script>
 <script>
 var D=JSON.parse(document.getElementById("data").textContent);
-var TC={"Models & Research":"#0a4a6e","Business & Funding":"#1f8a9e","Policy & Safety":"#6fb0cf","Chips & Infrastructure":"#2d6fb0","Products & Apps":"#8fd0c8","General":"#b7c9d6"};
+var TC={"Models & Research":"#f28c00","Business & Funding":"#35b34f","Policy & Safety":"#ffdcc0","Chips & Infrastructure":"#ffc247","Products & Apps":"#9be3a8","General":"#7f9a84"};
 var TI={"Models & Research":"\uD83E\uDDE0","Business & Funding":"\uD83D\uDCB0","Policy & Safety":"\uD83D\uDEE1\uFE0F","Chips & Infrastructure":"\u26A1","Products & Apps":"\uD83D\uDCF1","General":"\uD83D\uDCF0"};
 var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-var NAVY="#0a4a6e";
+var NAVY="#f28c00";
 var S={page:"overview",range:"all",src:"",cat:"",co:"",q:""};
 
 function $(id){return document.getElementById(id)}
@@ -411,7 +411,7 @@ function grid(M,W,pl,pr,top,base){
  var g="";
  [0,M/2,M].forEach(function(v){
   var y=base-(v/M)*(base-top);
-  g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#dce8ef"/><text class="ax" x="'+(pl-8)+'" y="'+(y+4)+'" text-anchor="end">'+v+'</text>';
+  g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#1f5028"/><text class="ax" x="'+(pl-8)+'" y="'+(y+4)+'" text-anchor="end">'+v+'</text>';
  });
  return g;
 }
@@ -429,13 +429,13 @@ function areaChart(id,rows,sel){
  h+=grid(M,W,pl,pr,top,base);
  if(n>1){
   var line=smooth(pts,top,base);
-  h+='<path d="'+line+' L'+pts[n-1][0]+','+base+' L'+pts[0][0]+','+base+' Z" fill="rgba(10,74,110,.30)"/>';
+  h+='<path d="'+line+' L'+pts[n-1][0]+','+base+' L'+pts[0][0]+','+base+' Z" fill="rgba(242,140,0,.28)"/>';
   h+='<path d="'+line+'" fill="none" stroke="'+NAVY+'" stroke-width="3"/>';
  }
  rows.forEach(function(r,i){
   var x=pts[i][0],y=pts[i][1],dim=sel&&sel!==r[0];
   h+='<g class="pt'+(dim?' dim':'')+'" data-src="'+esc(r[0])+'"><rect x="'+(x-44)+'" y="'+(top-12)+'" width="88" height="'+(base-top+60)+'" fill="transparent"/>'+
-   '<circle cx="'+x+'" cy="'+y+'" r="'+(sel===r[0]?7:5)+'" fill="'+NAVY+'" stroke="#fff" stroke-width="2"/>'+
+   '<circle cx="'+x+'" cy="'+y+'" r="'+(sel===r[0]?7:5)+'" fill="'+NAVY+'" stroke="#0b2c12" stroke-width="2"/>'+
    '<text class="vl" x="'+x+'" y="'+(y-12)+'" text-anchor="middle">'+r[1]+'</text>'+
    '<text class="xl" x="'+x+'" y="'+(H-18)+'" text-anchor="middle">'+esc(short(r[0],13))+'</text></g>';
  });
@@ -481,7 +481,7 @@ function renderOverview(){
 
  var rows=tally(filt("cat"),function(a){return[a.cat]}),tot=0,cum=0,R=62,C=2*Math.PI*R;
  rows.forEach(function(r){tot+=r[1]});
- var h='<circle cx="90" cy="90" r="'+R+'" fill="none" stroke="#e6eef3" stroke-width="30"/>',lg="";
+ var h='<circle cx="90" cy="90" r="'+R+'" fill="none" stroke="#14401d" stroke-width="30"/>',lg="";
  rows.forEach(function(r){
   var f=tot?r[1]/tot*C:0,dim=S.cat&&S.cat!==r[0];
   h+='<circle class="seg" data-cat="'+esc(r[0])+'" cx="90" cy="90" r="'+R+'" fill="none" stroke="'+tc(r[0])+'" stroke-width="30" opacity="'+(dim?0.3:1)+'" style="stroke-dasharray:0 '+C+';stroke-dashoffset:'+(-cum)+'" data-d="'+f+' '+(C-f)+'" transform="rotate(-90 90 90)"/>';
