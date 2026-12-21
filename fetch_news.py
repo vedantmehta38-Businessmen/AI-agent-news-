@@ -226,6 +226,22 @@ td a:hover{text-decoration:underline}
 .sr h4 a:hover{text-decoration:underline}
 .sr p{margin:0 0 6px;font-size:13px;color:var(--muted)}
 .sm{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--muted)}
+.hint{margin:-8px 0 14px;text-align:center;color:var(--muted);font-size:13px}
+.kpi .kb{display:block;width:100%;background:none;border:0;padding:0;cursor:pointer;font-family:Anton,Impact,"Arial Narrow",sans-serif;font-size:40px;font-weight:400;letter-spacing:.02em;line-height:1.15;color:var(--mint)}
+.kpi .kb:hover,.numbtn:hover{text-decoration:underline}
+.numbtn{background:none;border:0;padding:0;font:inherit;font-weight:800;color:var(--mint);cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+text[data-open]{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.74);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}
+.mbox{background:var(--card);border:1px solid var(--line);border-radius:16px;width:100%;max-width:900px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.mhead{position:sticky;top:0;z-index:1;background:var(--card);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);border-radius:16px 16px 0 0}
+.mhead h2{margin:0;font-size:20px;font-weight:800;color:var(--mint)}
+.mclose{font:inherit;font-weight:700;color:var(--dark);background:var(--orange);border:0;border-radius:999px;padding:8px 18px;cursor:pointer;flex:none}
+#mBody{padding:6px 18px 18px}
+.grp{margin:20px 0 4px;font-size:17px;color:var(--mint)}
+.grp span{color:var(--muted);font-weight:600;font-size:14px}
+.rd{color:var(--orange);font-weight:700;text-decoration:none}
+.rd:hover{text-decoration:underline}
+body.lock{overflow:hidden}
 @media (max-width:1180px){
  .ov{grid-template-columns:1fr 1fr;grid-template-areas:"g d" "c c" "a a"}
 }
@@ -267,12 +283,13 @@ td a:hover{text-decoration:underline}
 
  <main class="main">
   <h1 class="title">AI News Dashboard</h1>
+  <p class="hint">Click any number to open its stories.</p>
   <div class="kpis">
-   <div class="kpi"><b id="k1" data-v="0">0</b><span>Total Stories</span></div>
-   <div class="kpi"><b id="k2" data-v="0">0</b><span>Last 24 Hours</span></div>
-   <div class="kpi"><b id="k3" data-v="0">0</b><span>Sources</span></div>
-   <div class="kpi"><b id="k4" data-v="0">0</b><span>Topics</span></div>
-   <div class="kpi"><b id="k5" data-v="0">0</b><span>Companies</span></div>
+   <div class="kpi"><button type="button" class="kb" id="k1" data-v="0" data-open="all" title="Click to see these stories">0</button><span>Total Stories</span></div>
+   <div class="kpi"><button type="button" class="kb" id="k2" data-v="0" data-open="fresh" title="Click to see these stories">0</button><span>Last 24 Hours</span></div>
+   <div class="kpi"><button type="button" class="kb" id="k3" data-v="0" data-open="groups:src" title="Click to see these stories">0</button><span>Sources</span></div>
+   <div class="kpi"><button type="button" class="kb" id="k4" data-v="0" data-open="groups:cat" title="Click to see these stories">0</button><span>Topics</span></div>
+   <div class="kpi"><button type="button" class="kb" id="k5" data-v="0" data-open="groups:co" title="Click to see these stories">0</button><span>Companies</span></div>
   </div>
 
   <div class="stage">
@@ -283,7 +300,7 @@ td a:hover{text-decoration:underline}
       <svg viewBox="0 0 240 150" role="img" aria-label="Share of stories published in the last 24 hours">
        <path d="M30 120 A90 90 0 0 1 210 120" fill="none" stroke="#14401d" stroke-width="30"/>
        <path id="garc" d="M30 120 A90 90 0 0 1 210 120" fill="none" stroke="#f28c00" stroke-width="30" style="stroke-dasharray:0 283;transition:stroke-dasharray .9s ease"/>
-       <text id="gtxt" class="gtxt" x="120" y="112" text-anchor="middle">0%</text>
+       <text id="gtxt" class="gtxt" data-open="fresh" tabindex="0" role="button" x="120" y="112" text-anchor="middle">0%</text>
        <text class="axg" x="30" y="143" text-anchor="middle">0%</text>
        <text class="axg" x="210" y="143" text-anchor="middle">100%</text>
       </svg>
@@ -339,6 +356,13 @@ td a:hover{text-decoration:underline}
  </main>
 </div>
 
+<div id="modal" class="modal" hidden>
+ <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="mhead"><h2 id="mTitle">Stories</h2><button type="button" id="mClose" class="mclose">Close</button></div>
+  <div id="mBody"></div>
+ </div>
+</div>
+
 <script type="application/json" id="data">__DATA__</script>
 <script>
 var D=JSON.parse(document.getElementById("data").textContent);
@@ -357,8 +381,8 @@ function short(s,n){return s.length>n?s.slice(0,n-1)+"\u2026":s}
 function ago(iso){
  var s=(Date.now()-new Date(iso).getTime())/1000;
  if(s<3600)return Math.max(1,Math.round(s/60))+" min ago";
- if(s<86400)return Math.round(s/3600)+" hours ago";
- return Math.round(s/86400)+" days ago";
+ if(s<86400){var hh=Math.round(s/3600);return hh+(hh===1?" hour ago":" hours ago")}
+ var dd=Math.round(s/86400);return dd+(dd===1?" day ago":" days ago");
 }
 function reduced(){return window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches}
 function setNum(el,to){
@@ -436,13 +460,13 @@ function areaChart(id,rows,sel){
   var x=pts[i][0],y=pts[i][1],dim=sel&&sel!==r[0];
   h+='<g class="pt'+(dim?' dim':'')+'" data-src="'+esc(r[0])+'"><rect x="'+(x-44)+'" y="'+(top-12)+'" width="88" height="'+(base-top+60)+'" fill="transparent"/>'+
    '<circle cx="'+x+'" cy="'+y+'" r="'+(sel===r[0]?7:5)+'" fill="'+NAVY+'" stroke="#0b2c12" stroke-width="2"/>'+
-   '<text class="vl" x="'+x+'" y="'+(y-12)+'" text-anchor="middle">'+r[1]+'</text>'+
+   '<text class="vl" data-open="src:'+esc(r[0])+'" tabindex="0" role="button" x="'+x+'" y="'+(y-12)+'" text-anchor="middle">'+r[1]+'</text>'+
    '<text class="xl" x="'+x+'" y="'+(H-18)+'" text-anchor="middle">'+esc(short(r[0],13))+'</text></g>';
  });
  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Stories by source">'+h+'</svg>';
 }
 
-function columns(id,labels,vals,every,ariaLabel){
+function columns(id,labels,vals,every,ariaLabel,specs){
  var box=$(id),total=0;
  vals.forEach(function(v){total+=v});
  if(!total){box.innerHTML='<p class="note">No stories match these filters.</p>';return}
@@ -452,7 +476,7 @@ function columns(id,labels,vals,every,ariaLabel){
  h+=grid(M,W,pl,pr,top,base);
  vals.forEach(function(v,i){
   var x=pl+bw*i+(bw-w)/2,bh=(v/M)*(base-top);
-  if(v>0)h+='<rect x="'+x+'" y="'+(base-bh)+'" width="'+w+'" height="'+bh+'" rx="3" fill="'+NAVY+'"/><text class="vl" x="'+(x+w/2)+'" y="'+(base-bh-6)+'" text-anchor="middle">'+v+'</text>';
+  if(v>0)h+='<rect x="'+x+'" y="'+(base-bh)+'" width="'+w+'" height="'+bh+'" rx="3" fill="'+NAVY+'"/><text class="vl" data-open="'+esc(specs[i])+'" tabindex="0" role="button" x="'+(x+w/2)+'" y="'+(base-bh-6)+'" text-anchor="middle">'+v+'</text>';
   if(i%every===0)h+='<text class="xl" x="'+(x+w/2)+'" y="'+(H-16)+'" text-anchor="middle">'+esc(labels[i])+'</text>';
  });
  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(ariaLabel)+'">'+h+'</svg>';
@@ -464,7 +488,7 @@ function hbars(id,rows,attr,sel,colorFn,empty){
  rows.forEach(function(r){if(r[1]>max)max=r[1]});
  box.innerHTML=rows.map(function(r){
   var dim=sel&&sel!==r[0];
-  return '<div class="hb'+(dim?' dim':'')+'" data-'+attr+'="'+esc(r[0])+'"><span class="hl">'+esc(r[0])+'</span><div class="hbt"><i data-w="'+(r[1]/max*85)+'" style="background:'+colorFn(r[0])+'"></i><em>'+r[1]+'</em></div></div>';
+  return '<div class="hb'+(dim?' dim':'')+'" data-'+attr+'="'+esc(r[0])+'"><span class="hl">'+esc(r[0])+'</span><div class="hbt"><i data-w="'+(r[1]/max*85)+'" style="background:'+colorFn(r[0])+'"></i><button type="button" class="numbtn" data-open="'+attr+':'+esc(r[0])+'">'+r[1]+'</button></div></div>';
  }).join("");
  raf2(function(){
   var bs=box.querySelectorAll("i");
@@ -486,9 +510,9 @@ function renderOverview(){
   var f=tot?r[1]/tot*C:0,dim=S.cat&&S.cat!==r[0];
   h+='<circle class="seg" data-cat="'+esc(r[0])+'" cx="90" cy="90" r="'+R+'" fill="none" stroke="'+tc(r[0])+'" stroke-width="30" opacity="'+(dim?0.3:1)+'" style="stroke-dasharray:0 '+C+';stroke-dashoffset:'+(-cum)+'" data-d="'+f+' '+(C-f)+'" transform="rotate(-90 90 90)"/>';
   cum+=f;
-  lg+='<li data-cat="'+esc(r[0])+'"'+(dim?' class="dim"':'')+'><i style="background:'+tc(r[0])+'"></i><span>'+esc(r[0])+'</span><b>'+r[1]+' ('+(tot?Math.round(r[1]/tot*1000)/10:0)+'%)</b></li>';
+  lg+='<li data-cat="'+esc(r[0])+'"'+(dim?' class="dim"':'')+'><i style="background:'+tc(r[0])+'"></i><span>'+esc(r[0])+'</span><b><button type="button" class="numbtn" data-open="cat:'+esc(r[0])+'">'+r[1]+' ('+(tot?Math.round(r[1]/tot*1000)/10:0)+'%)</button></b></li>';
  });
- h+='<text class="dtxt" x="90" y="94" text-anchor="middle">'+tot+'</text><text class="dsub" x="90" y="110" text-anchor="middle">stories</text>';
+ h+='<text class="dtxt" data-open="ignore:cat" tabindex="0" role="button" x="90" y="94" text-anchor="middle">'+tot+'</text><text class="dsub" x="90" y="110" text-anchor="middle">stories</text>';
  $("donut").innerHTML=h;
  $("legend").innerHTML=lg;
  raf2(function(){
@@ -507,22 +531,27 @@ function renderTopic(){
  var h='<tr><th>Topic</th><th>Stories</th><th>Share</th><th>Top source</th><th>Latest headline</th></tr>';
  rows.forEach(function(r){
   var sub=all.filter(function(a){return a.cat===r[0]}),ts=tally(sub,function(a){return[a.src]})[0];
-  h+='<tr data-cat="'+esc(r[0])+'"'+(S.cat===r[0]?' class="sel"':'')+'><td><span class="dot" style="background:'+tc(r[0])+'"></span>'+esc(r[0])+'</td><td>'+r[1]+'</td><td>'+(tot?Math.round(r[1]/tot*1000)/10:0)+'%</td><td>'+esc(ts?ts[0]:"")+'</td><td><a href="'+esc(sub[0].link)+'" target="_blank" rel="noopener">'+esc(sub[0].title)+'</a></td></tr>';
+  h+='<tr data-cat="'+esc(r[0])+'"'+(S.cat===r[0]?' class="sel"':'')+'><td><span class="dot" style="background:'+tc(r[0])+'"></span>'+esc(r[0])+'</td><td><button type="button" class="numbtn" data-open="cat:'+esc(r[0])+'">'+r[1]+'</button></td><td><button type="button" class="numbtn" data-open="cat:'+esc(r[0])+'">'+(tot?Math.round(r[1]/tot*1000)/10:0)+'%</button></td><td>'+esc(ts?ts[0]:"")+'</td><td><a href="'+esc(sub[0].link)+'" target="_blank" rel="noopener">'+esc(sub[0].title)+'</a></td></tr>';
  });
  $("topicTable").innerHTML=rows.length?h:'<tr><td>No stories match these filters.</td></tr>';
 }
 
+function fmtWhen(iso){
+ try{return new Date(iso).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}catch(e){return ""}
+}
+function storyRow(a){
+ return '<div class="sr"><a class="st" href="'+esc(a.link)+'" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">'+ti(a.cat)+
+  (a.img?'<img src="'+esc(a.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</a>'+
+  '<div><h4><a href="'+esc(a.link)+'" target="_blank" rel="noopener">'+esc(a.title)+'</a></h4>'+
+  (a.sum?'<p>'+esc(a.sum)+'</p>':'')+
+  '<div class="sm"><span><span class="dot" style="background:'+tc(a.cat)+'"></span>'+esc(a.cat)+'</span><span>'+esc(a.src)+'</span><span>'+fmtWhen(a.t)+' ('+ago(a.t)+')</span>'+(a.co.length?'<span>'+esc(a.co.join(", "))+'</span>':'')+
+  '<a class="rd" href="'+esc(a.link)+'" target="_blank" rel="noopener">Read full story</a></div></div></div>';
+}
 function renderStories(){
  var list=filt(),max=80;
  $("storyTitle").textContent="Stories ("+list.length+")";
  if(!list.length){$("storyList").innerHTML='<p class="note">No stories match these filters. Try Clear filters.</p>';return}
- var h=list.slice(0,max).map(function(a){
-  return '<div class="sr"><a class="st" href="'+esc(a.link)+'" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">'+ti(a.cat)+
-   (a.img?'<img src="'+esc(a.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</a>'+
-   '<div><h4><a href="'+esc(a.link)+'" target="_blank" rel="noopener">'+esc(a.title)+'</a></h4>'+
-   (a.sum?'<p>'+esc(a.sum)+'</p>':'')+
-   '<div class="sm"><span><span class="dot" style="background:'+tc(a.cat)+'"></span>'+esc(a.cat)+'</span><span>'+esc(a.src)+'</span><span>'+ago(a.t)+'</span>'+(a.co.length?'<span>'+esc(a.co.join(", "))+'</span>':'')+'</div></div></div>';
- }).join("");
+ var h=list.slice(0,max).map(storyRow).join("");
  if(list.length>max)h+='<p class="note">Showing the newest '+max+' of '+list.length+'. Use the filters to narrow it down.</p>';
  $("storyList").innerHTML=h;
 }
@@ -533,13 +562,13 @@ function renderSources(){
  var h='<tr><th>Source</th><th>Stories</th><th>Top topic</th><th>Latest story</th><th>Last published</th></tr>';
  rows.forEach(function(r){
   var sub=all.filter(function(a){return a.src===r[0]}),tt=tally(sub,function(a){return[a.cat]})[0];
-  h+='<tr data-src="'+esc(r[0])+'"'+(S.src===r[0]?' class="sel"':'')+'><td>'+esc(r[0])+'</td><td>'+r[1]+'</td><td>'+(tt?'<span class="dot" style="background:'+tc(tt[0])+'"></span>'+esc(tt[0]):'')+'</td><td><a href="'+esc(sub[0].link)+'" target="_blank" rel="noopener">'+esc(sub[0].title)+'</a></td><td>'+ago(sub[0].t)+'</td></tr>';
+  h+='<tr data-src="'+esc(r[0])+'"'+(S.src===r[0]?' class="sel"':'')+'><td>'+esc(r[0])+'</td><td><button type="button" class="numbtn" data-open="src:'+esc(r[0])+'">'+r[1]+'</button></td><td>'+(tt?'<span class="dot" style="background:'+tc(tt[0])+'"></span>'+esc(tt[0]):'')+'</td><td><a href="'+esc(sub[0].link)+'" target="_blank" rel="noopener">'+esc(sub[0].title)+'</a></td><td>'+ago(sub[0].t)+'</td></tr>';
  });
  $("srcTable").innerHTML=rows.length?h:'<tr><td>No stories match these filters.</td></tr>';
 }
 
 function renderDays(){
- var list=filt(),counts={},hours=[],i,labels=[],vals=[],latest=null;
+ var list=filt(),counts={},hours=[],i,labels=[],vals=[],specs=[],latest=null;
  for(i=0;i<24;i++)hours.push(0);
  list.forEach(function(a){
   counts[a.d]=(counts[a.d]||0)+1;
@@ -551,13 +580,13 @@ function renderDays(){
   for(i=13;i>=0;i--){
    var dt=new Date(+p[0],+p[1]-1,+p[2]-i),key=dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate());
    labels.push(dt.getDate()+" "+MON[dt.getMonth()]);
-   vals.push(counts[key]||0);
+   vals.push(counts[key]||0);specs.push("day:"+key);
   }
  }
- columns("dayChart",labels,vals,2,"Stories by day");
+ columns("dayChart",labels,vals,2,"Stories by day",specs);
  var hl=[];
- for(i=0;i<24;i++)hl.push(String(i));
- columns("hourChart",hl,hours,3,"Stories by hour of day");
+ var hs=[];for(i=0;i<24;i++){hl.push(String(i));hs.push("hour:"+i)}
+ columns("hourChart",hl,hours,3,"Stories by hour of day",hs);
 }
 
 function renderKpis(){
@@ -588,6 +617,68 @@ function showPage(p){
  renderAll();
 }
 
+/* number click: open the stories behind it */
+var lastOpener=null;
+function dayLabel(v){var p=v.split("-");return (+p[2])+" "+MON[+p[1]-1]+" "+p[0]}
+function openSpec(spec,opener){
+ var i=spec.indexOf(":"),k=i<0?spec:spec.slice(0,i),v=i<0?"":spec.slice(i+1),list,title,groups=null,now=Date.now();
+ if(k==="all"){list=filt();title="All stories"}
+ else if(k==="fresh"){list=filt().filter(function(a){return now-new Date(a.t).getTime()<=864e5});title="Stories from the last 24 hours"}
+ else if(k==="ignore"){list=filt(v);title="Stories in this chart"}
+ else if(k==="cat"){list=filt("cat").filter(function(a){return a.cat===v});title=v}
+ else if(k==="src"){list=filt("src").filter(function(a){return a.src===v});title="Stories from "+v}
+ else if(k==="co"){list=filt("co").filter(function(a){return a.co.indexOf(v)>=0});title="Stories mentioning "+v}
+ else if(k==="day"){list=filt().filter(function(a){return a.d===v});title="Stories on "+dayLabel(v)}
+ else if(k==="hour"){list=filt().filter(function(a){return String(a.h)===v});title="Stories published between "+pad(+v)+":00 and "+pad(+v)+":59 India time"}
+ else if(k==="groups"){list=filt();if(v==="co")list=list.filter(function(a){return a.co.length>0});groups=v;title=v==="src"?"Stories by source":(v==="cat"?"Stories by topic":"Stories by company")}
+ else return;
+ showModal(title,list,groups,opener);
+}
+function showModal(title,list,groups,opener){
+ lastOpener=opener||null;
+ $("mTitle").textContent=title+" ("+list.length+")";
+ var h="";
+ if(!list.length){h='<p class="note">No stories here right now.</p>'}
+ else if(groups){
+  var key={src:function(a){return[a.src]},cat:function(a){return[a.cat]},co:function(a){return a.co}}[groups];
+  tally(list,key).forEach(function(g){
+   h+='<h3 class="grp">'+esc(g[0])+' <span>('+g[1]+')</span></h3>';
+   list.forEach(function(a){if(key(a).indexOf(g[0])>=0)h+=storyRow(a)});
+  });
+ }else{list.forEach(function(a){h+=storyRow(a)})}
+ $("mBody").innerHTML=h;
+ $("modal").hidden=false;
+ $("modal").scrollTop=0;
+ document.body.className="lock";
+ $("mClose").focus();
+}
+function closeModal(){
+ $("modal").hidden=true;
+ document.body.className="";
+ if(lastOpener&&document.body.contains(lastOpener)&&lastOpener.focus)lastOpener.focus();
+}
+$("mClose").addEventListener("click",closeModal);
+$("modal").addEventListener("click",function(e){if(e.target===this)closeModal()});
+document.addEventListener("keydown",function(e){
+ var m=$("modal");
+ if(!m.hidden){
+  if(e.key==="Escape"){closeModal();return}
+  if(e.key==="Tab"){
+   var f=m.querySelectorAll("a[href],button");
+   if(f.length){
+    var first=f[0],last=f[f.length-1];
+    if(!m.contains(document.activeElement)||(e.shiftKey&&document.activeElement===first)){e.preventDefault();last.focus()}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+   }
+  }
+  return;
+ }
+ var t=e.target;
+ if((e.key==="Enter"||e.key===" ")&&t&&t.getAttribute&&t.getAttribute("data-open")&&t.tagName!=="BUTTON"){
+  e.preventDefault();openSpec(t.getAttribute("data-open"),t);
+ }
+});
+
 /* setup */
 $("upd").textContent=D.updated;
 function fill(id,rows){
@@ -609,6 +700,8 @@ document.querySelector(".nav").addEventListener("click",function(e){
  if(b)showPage(b.getAttribute("data-page"));
 });
 document.addEventListener("click",function(e){
+ var op=e.target.closest?e.target.closest("[data-open]"):null;
+ if(op){openSpec(op.getAttribute("data-open"),op);return}
  var el=e.target.closest?e.target.closest("[data-co],[data-cat],[data-src]"):null;
  if(!el)return;
  var keys=["co","cat","src"];
