@@ -97,321 +97,528 @@ articles, seen = [], set()
 for source, url in FEEDS.items():
     try:
         feed = feedparser.parse(url)
-        for e in feed.entries[:8]:
+        for e in feed.entries[:15]:
             link = e.get("link", "")
             title = clean(e.get("title", ""), 200)
             if not title or not link.startswith("http") or link in seen:
                 continue
             seen.add(link)
             summary = clean(e.get("summary", ""))
+            when = get_time(e)
+            text = title + " " + summary
+            local = when.astimezone(IST)
             articles.append({
                 "title": title,
                 "link": link,
                 "src": source,
                 "sum": summary,
                 "img": get_image(e),
-                "cat": classify(title + " " + summary),
-                "t": get_time(e).isoformat(),
+                "cat": classify(text),
+                "co": [n for n, rx in COMPANY_RX.items() if rx.search(text)],
+                "t": when.isoformat(),
+                "d": local.strftime("%Y-%m-%d"),
+                "h": local.hour,
             })
     except Exception as err:
         print(f"Skipped {source}: {err}")
 
 articles.sort(key=lambda a: a["t"], reverse=True)
 
-cat_count = Counter(a["cat"] for a in articles)
-src_count = Counter(a["src"] for a in articles)
-company_count = Counter()
-for a in articles:
-    text = a["title"] + " " + a["sum"]
-    for name, rx in COMPANY_RX.items():
-        if rx.search(text):
-            company_count[name] += 1
-
-cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
-last_day = sum(1 for a in articles if datetime.fromisoformat(a["t"]) >= cutoff)
-
 data = {
     "updated": NOW.strftime("%A, %d %B %Y, %I:%M %p IST"),
     "articles": articles,
-    "cats": cat_count.most_common(),
-    "companies": company_count.most_common(8),
-    "sources": src_count.most_common(),
-    "last_day": last_day,
+    "cats": Counter(a["cat"] for a in articles).most_common(),
+    "sources": Counter(a["src"] for a in articles).most_common(),
+    "companies": Counter(c for a in articles for c in a["co"]).most_common(),
 }
 blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 
 TEMPLATE = r"""<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="refresh" content="3600">
-<meta name="theme-color" content="#0f1433">
-<title>AI Pulse - daily AI news dashboard</title>
+<meta name="theme-color" content="#0a4a6e">
+<title>AI News Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
-<script>
-(function(){var t;try{t=localStorage.getItem("aipulse-theme")}catch(e){}
-if(!t){t=(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark"}
-document.documentElement.setAttribute("data-theme",t);})();
-</script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0f1433;--panel:#181f4d;--panel2:#212a66;--text:#eef0ff;--muted:#a3abdc;--line:#303a85;--accent:#ffa94d}
-[data-theme="light"]{--bg:#f3f5ff;--panel:#ffffff;--panel2:#e8ebff;--text:#141a45;--muted:#555d94;--line:#d3d8f4;--accent:#d9650a}
+:root{--sky:#c6ecfc;--frame:#d8f1fd;--navy:#0a4a6e;--navy2:#14628c;--mint:#e4f4f1;--ink:#0a3a5a;--title:#0b4d86;--muted:#587d93;--line:#dbe8f0;--card:#ffffff}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 "Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:1180px;margin:0 auto;padding:20px 18px 48px}
-h1,h2,h3{font-family:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;margin:0;line-height:1.12}
-a{color:inherit}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-h1{font-size:clamp(36px,6vw,64px);font-weight:800;letter-spacing:-.02em}
-.sub{margin:6px 0 0;color:var(--muted);font-size:14px;max-width:62ch}
-.btn{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
-.hero{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;margin:24px 0 18px;align-items:center}
-.lead h2{font-size:clamp(24px,3.4vw,36px);font-weight:600;letter-spacing:-.01em;max-width:28ch}
-.nums{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:20px}
-.nums b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:34px;font-weight:800;line-height:1.1}
-.nums span{color:var(--muted);font-size:13px}
-.mix{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:center}
-.mix svg{width:190px;height:190px;flex:none}
-.mix .big{font-family:"Bricolage Grotesque",sans-serif;font-size:30px;font-weight:800;fill:var(--text)}
-.mix .small{font-size:11px;fill:var(--muted)}
-.seg{transition:stroke-dasharray 1.1s ease}
-#legend{list-style:none;margin:0;padding:0;flex:1 1 150px;font-size:14px}
-#legend li{display:flex;align-items:center;gap:8px;padding:4px 0}
-#legend i,.chip i,.tag i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none;display:inline-block}
-#legend b{margin-left:auto;font-weight:600}
-.ticker{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;padding:11px 0;margin:6px 0 22px}
-.track{display:flex;gap:38px;width:max-content}
-.track a{text-decoration:none;font-size:14px;white-space:nowrap;display:inline-flex;align-items:center;gap:9px}
-.track a:hover{text-decoration:underline}
-.track i{width:8px;height:8px;border-radius:50%;background:var(--c)}
-.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
-.panel h3{font-size:20px;margin-bottom:10px}
-.bar{display:grid;grid-template-columns:96px 1fr 28px;gap:10px;align-items:center;margin:9px 0;font-size:14px}
-.bl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt{height:10px;background:var(--panel2);border-radius:999px;overflow:hidden}
-.bt i{display:block;height:100%;width:0;border-radius:999px;transition:width .9s ease}
-.bv{text-align:right;color:var(--muted)}
-.note{color:var(--muted);font-size:14px;margin:6px 0 0}
-.tools{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0 16px;align-items:center}
-#q{flex:1 1 240px;max-width:360px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font:inherit;font-size:15px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{display:inline-flex;align-items:center;gap:7px;background:transparent;color:var(--text);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font:inherit;font-size:13px;cursor:pointer}
-.chip[aria-pressed="true"]{background:var(--panel2);border-color:var(--text)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-.thumb{display:block;position:relative;height:140px;background:var(--panel2);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 45%,var(--panel2)),var(--panel2))}
-.thumb .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:42px}
-.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
-.tag{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
-.card h3{font-size:18px;line-height:1.25}
-.card h3 a{text-decoration:none}
-.card h3 a:hover{text-decoration:underline}
-.card p{margin:0;color:var(--muted);font-size:14px}
-.meta{margin-top:auto;padding-top:4px;display:flex;gap:16px;font-size:13px;color:var(--muted)}
-footer{margin-top:40px;color:var(--muted);font-size:13px}
-@media (max-width:820px){.hero{grid-template-columns:1fr}}
-@media (prefers-reduced-motion:no-preference){
-.track{animation:slide var(--dur,60s) linear infinite}
-.ticker:hover .track{animation-play-state:paused}
+body{margin:0;background:var(--sky);color:var(--ink);font:14px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none !important}
+:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+.app{display:grid;grid-template-columns:230px 1fr;gap:16px;max-width:1500px;margin:0 auto;padding:12px;min-height:100vh}
+.side{background:var(--navy);border-radius:20px;padding:22px 16px;display:flex;flex-direction:column;align-items:stretch;gap:12px;color:#fff;box-shadow:0 6px 18px rgba(10,74,110,.25)}
+.logo{width:84px;height:84px;border-radius:50%;background:#fff;color:var(--navy);margin:0 auto 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1}
+.logo b{font-size:30px;letter-spacing:-.02em}
+.logo span{font-size:10px;font-weight:700;margin-top:3px;color:var(--navy2)}
+.nav{display:flex;flex-direction:column;gap:14px}
+.nav button{font:inherit;font-weight:700;font-size:14px;color:#fff;background:transparent;border:0;border-radius:999px;padding:11px 10px;cursor:pointer;text-align:center}
+.nav button.on{background:var(--mint);color:var(--ink);box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.nav button:not(.on):hover{background:rgba(255,255,255,.12)}
+.sidefoot{margin-top:auto;font-size:12px;color:#bfe3f5;text-align:center;padding-top:20px}
+.main{background:var(--frame);border:2px solid #9dd8f1;border-radius:18px;padding:16px;min-width:0}
+.title{margin:0 0 14px;text-align:center;font-size:clamp(24px,3.2vw,38px);font-weight:800;color:var(--title);letter-spacing:-.01em}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:14px}
+.kpi{background:var(--card);border-radius:14px;box-shadow:0 3px 10px rgba(10,74,110,.12);padding-bottom:12px;text-align:center}
+.kpi:before{content:"";display:block;height:11px;background:var(--navy);border-radius:0 0 10px 10px;margin:0 16px 10px}
+.kpi b{display:block;font-size:32px;font-weight:800;line-height:1.15;color:var(--ink)}
+.kpi span{font-size:16px;font-weight:700;color:var(--navy2)}
+.stage{display:grid;grid-template-columns:1fr 220px;gap:14px;align-items:start}
+.pages{min-width:0}
+.card{background:var(--card);border-radius:14px;box-shadow:0 3px 10px rgba(10,74,110,.12);padding:16px;display:flex;flex-direction:column;min-width:0}
+.card h3{margin:0 0 10px;text-align:center;font-size:16px;font-weight:800;color:var(--ink)}
+.note{color:var(--muted);text-align:center;margin:18px 0}
+.ov{display:grid;grid-template-columns:1fr 1fr 1.05fr;grid-template-areas:"g d c" "a a c";gap:14px}
+.gc{grid-area:g}.dc{grid-area:d}.cc{grid-area:c}.ac{grid-area:a}
+.stack{display:grid;gap:14px}
+.gauge svg{width:100%;max-width:300px;margin:auto}
+.gtxt{font-size:40px;font-weight:800;fill:var(--ink)}
+.axg{font-size:12px;fill:var(--muted)}
+.dwrap{display:flex;flex-direction:column;align-items:center;gap:8px}
+.dwrap svg{width:100%;max-width:190px}
+.seg{transition:stroke-dasharray 1s ease,opacity .2s;cursor:pointer}
+.dtxt{font-size:30px;font-weight:800;fill:var(--ink)}
+.dsub{font-size:11px;fill:var(--muted)}
+#legend{list-style:none;margin:0;padding:0;width:100%;font-size:13px}
+#legend li{display:flex;align-items:center;gap:8px;padding:3px 4px;cursor:pointer;border-radius:6px}
+#legend li:hover{background:#eef6fb}
+#legend li.dim{opacity:.4}
+#legend i{width:10px;height:10px;border-radius:50%;flex:none}
+#legend b{margin-left:auto;font-weight:700;white-space:nowrap}
+.hbl{display:flex;flex-direction:column;gap:10px;flex:1;min-height:220px}
+.hb{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;flex:1;min-height:34px;cursor:pointer}
+.hb.dim{opacity:.35}
+.hl{text-align:right;font-weight:700;font-size:13px}
+.hbt{display:flex;align-items:center;gap:8px;height:100%}
+.hbt i{display:block;flex:none;width:0;height:min(100%,46px);min-height:22px;border-radius:3px;transition:width .9s ease}
+.hbt em{font-style:normal;font-weight:700;font-size:13px}
+.chart svg{width:100%;height:auto;display:block}
+.ax{font-size:12px;fill:var(--muted)}
+.vl{font-size:12px;font-weight:700;fill:var(--ink)}
+.xl{font-size:12px;font-weight:700;fill:var(--ink)}
+.pt{cursor:pointer}
+.pt.dim{opacity:.4}
+.filters{background:var(--navy);border-radius:20px;padding:18px 16px;color:#fff;display:flex;flex-direction:column;gap:6px}
+.filters label{font-weight:700;font-size:14px;margin-top:10px}
+.filters label:first-child{margin-top:0}
+.filters select,.filters input{width:100%;font:inherit;font-weight:700;font-size:13px;color:var(--ink);background:#fff;border:0;border-radius:5px;padding:8px 9px}
+.filters button{margin-top:16px;font:inherit;font-weight:700;color:var(--ink);background:var(--mint);border:0;border-radius:999px;padding:9px;cursor:pointer}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-weight:800;color:var(--navy2);padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr[data-cat],tr[data-src]{cursor:pointer}
+tr[data-cat]:hover,tr[data-src]:hover{background:#eef6fb}
+tr.sel{background:#dff0f9}
+td a{color:var(--ink);font-weight:600;text-decoration:none}
+td a:hover{text-decoration:underline}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.sr{display:grid;grid-template-columns:72px 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.sr:first-child{border-top:0}
+.st{position:relative;width:72px;height:56px;border-radius:8px;overflow:hidden;background:#dcecf5;display:flex;align-items:center;justify-content:center;font-size:24px}
+.st img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sr h4{margin:0 0 4px;font-size:15px;line-height:1.3}
+.sr h4 a{color:var(--ink);text-decoration:none}
+.sr h4 a:hover{text-decoration:underline}
+.sr p{margin:0 0 6px;font-size:13px;color:#456b80}
+.sm{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--muted)}
+@media (max-width:1180px){
+ .ov{grid-template-columns:1fr 1fr;grid-template-areas:"g d" "c c" "a a"}
 }
-@media (prefers-reduced-motion:reduce){.ticker{overflow-x:auto}.seg,.bt i{transition:none}}
-@keyframes slide{to{transform:translateX(-50%)}}
+@media (max-width:980px){
+ .app{grid-template-columns:1fr}
+ .side{flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 14px;gap:10px}
+ .logo{width:46px;height:46px;margin:0}
+ .logo b{font-size:17px}.logo span{display:none}
+ .nav{flex-direction:row;overflow-x:auto;gap:6px;flex:1}
+ .nav button{white-space:nowrap}
+ .sidefoot{display:none}
+ .kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+ .stage{grid-template-columns:1fr}
+ .filters{order:-1;display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px}
+ .filters label{margin-top:4px}
+ .filters button{grid-column:1/-1;margin-top:8px}
+}
+@media (max-width:640px){
+ .ov{grid-template-columns:1fr;grid-template-areas:"g" "d" "c" "a"}
+ .kpi b{font-size:26px}.kpi span{font-size:14px}
+ .filters{grid-template-columns:1fr;order:0}
+}
+@media (prefers-reduced-motion:reduce){.seg,.hbt i{transition:none}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header class="top">
- <div>
-  <h1>AI Pulse</h1>
-  <p class="sub">Updated <span id="upd"></span>. The page refreshes every day at 12 noon India time.</p>
- </div>
- <button class="btn" id="theme" type="button">Switch theme</button>
-</header>
+<div class="app">
+ <aside class="side">
+  <div class="logo"><b>AI</b><span>PULSE</span></div>
+  <nav class="nav" aria-label="Dashboard pages">
+   <button type="button" class="on" data-page="overview" aria-current="page">Overview</button>
+   <button type="button" data-page="topic">Topic Analysis</button>
+   <button type="button" data-page="stories">Story List</button>
+   <button type="button" data-page="sources">Source Analysis</button>
+   <button type="button" data-page="days">Day Analysis</button>
+  </nav>
+  <div class="sidefoot">Updated<br><span id="upd"></span><br>Refreshes daily at 12 noon India time</div>
+ </aside>
 
-<section class="hero">
- <div class="lead">
-  <h2 id="leadline"></h2>
-  <div class="nums">
-   <div><b id="n1">0</b><span>stories</span></div>
-   <div><b id="n2">0</b><span>in the last 24 hours</span></div>
-   <div><b id="n3">0</b><span>sources</span></div>
-   <div><b id="n4">-</b><span>most mentioned company</span></div>
+ <main class="main">
+  <h1 class="title">AI News Dashboard</h1>
+  <div class="kpis">
+   <div class="kpi"><b id="k1" data-v="0">0</b><span>Total Stories</span></div>
+   <div class="kpi"><b id="k2" data-v="0">0</b><span>Last 24 Hours</span></div>
+   <div class="kpi"><b id="k3" data-v="0">0</b><span>Sources</span></div>
+   <div class="kpi"><b id="k4" data-v="0">0</b><span>Topics</span></div>
+   <div class="kpi"><b id="k5" data-v="0">0</b><span>Companies</span></div>
   </div>
- </div>
- <div class="mix">
-  <svg id="donut" viewBox="0 0 160 160" role="img" aria-label="Share of stories by topic"></svg>
-  <ul id="legend"></ul>
- </div>
-</section>
 
-<div class="ticker" aria-label="Latest headlines"><div class="track" id="track"></div></div>
+  <div class="stage">
+   <div class="pages">
+    <section id="p-overview" class="ov">
+     <div class="card gc gauge">
+      <h3>Fresh Stories %</h3>
+      <svg viewBox="0 0 240 150" role="img" aria-label="Share of stories published in the last 24 hours">
+       <path d="M30 120 A90 90 0 0 1 210 120" fill="none" stroke="#eef1f3" stroke-width="30"/>
+       <path id="garc" d="M30 120 A90 90 0 0 1 210 120" fill="none" stroke="#0a4a6e" stroke-width="30" style="stroke-dasharray:0 283;transition:stroke-dasharray .9s ease"/>
+       <text id="gtxt" class="gtxt" x="120" y="112" text-anchor="middle">0%</text>
+       <text class="axg" x="30" y="143" text-anchor="middle">0%</text>
+       <text class="axg" x="210" y="143" text-anchor="middle">100%</text>
+      </svg>
+     </div>
+     <div class="card dc">
+      <h3>Stories by Topic</h3>
+      <div class="dwrap"><svg id="donut" viewBox="0 0 180 180" role="img" aria-label="Stories by topic"></svg><ul id="legend"></ul></div>
+     </div>
+     <div class="card cc">
+      <h3>Mentions by Company</h3>
+      <div id="companies" class="hbl"></div>
+     </div>
+     <div class="card ac">
+      <h3>Total Stories by Source</h3>
+      <div id="area" class="chart"></div>
+     </div>
+    </section>
 
-<section class="charts">
- <div class="panel"><h3>Who is in the news</h3><div id="companies"></div></div>
- <div class="panel"><h3>Where the stories come from</h3><div id="sources"></div></div>
-</section>
+    <section id="p-topic" class="stack" hidden>
+     <div class="card"><h3>Stories by Topic</h3><div id="topicBars" class="hbl"></div></div>
+     <div class="card"><h3>Topic Details</h3><div class="tw"><table id="topicTable"></table></div></div>
+    </section>
 
-<section>
- <div class="tools">
-  <input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines">
-  <div id="chips" class="chips"></div>
- </div>
- <div id="grid" class="grid"></div>
- <p id="empty" class="note" hidden>No stories match. Clear the search or pick All topics.</p>
-</section>
+    <section id="p-stories" class="stack" hidden>
+     <div class="card"><h3 id="storyTitle">Stories</h3><div id="storyList"></div></div>
+    </section>
 
-<footer>Every headline links to the publisher that wrote it. Topics and company counts are sorted automatically from the headlines.</footer>
+    <section id="p-sources" class="stack" hidden>
+     <div class="card"><h3>Stories by Source</h3><div id="srcBars" class="hbl"></div></div>
+     <div class="card"><h3>Source Details</h3><div class="tw"><table id="srcTable"></table></div></div>
+    </section>
+
+    <section id="p-days" class="stack" hidden>
+     <div class="card"><h3>Stories by Day</h3><div id="dayChart" class="chart"></div></div>
+     <div class="card"><h3>Stories by Hour of Day (India time)</h3><div id="hourChart" class="chart"></div></div>
+    </section>
+   </div>
+
+   <aside class="filters" aria-label="Filters">
+    <label for="f-range">Time range</label>
+    <select id="f-range"><option value="all">All stories</option><option value="24h">Last 24 hours</option><option value="7d">Last 7 days</option></select>
+    <label for="f-src">Source</label>
+    <select id="f-src"></select>
+    <label for="f-cat">Topic</label>
+    <select id="f-cat"></select>
+    <label for="f-co">Company</label>
+    <select id="f-co"></select>
+    <label for="f-q">Search</label>
+    <input id="f-q" type="search" placeholder="Type a word">
+    <button id="clear" type="button">Clear filters</button>
+   </aside>
+  </div>
+ </main>
 </div>
 
 <script type="application/json" id="data">__DATA__</script>
 <script>
-var D = JSON.parse(document.getElementById("data").textContent);
-var CAT = {
- "Models & Research": {c:"#9b8cff", i:"\uD83E\uDDE0"},
- "Business & Funding": {c:"#3ddc97", i:"\uD83D\uDCB0"},
- "Policy & Safety": {c:"#ff6b81", i:"\uD83D\uDEE1\uFE0F"},
- "Products & Apps": {c:"#ffc857", i:"\uD83D\uDCF1"},
- "Chips & Infrastructure": {c:"#4cc9f0", i:"\u26A1"},
- "General": {c:"#8d96c9", i:"\uD83D\uDCF0"}
-};
+var D=JSON.parse(document.getElementById("data").textContent);
+var TC={"Models & Research":"#0a4a6e","Business & Funding":"#1f8a9e","Policy & Safety":"#6fb0cf","Chips & Infrastructure":"#2d6fb0","Products & Apps":"#8fd0c8","General":"#b7c9d6"};
+var TI={"Models & Research":"\uD83E\uDDE0","Business & Funding":"\uD83D\uDCB0","Policy & Safety":"\uD83D\uDEE1\uFE0F","Chips & Infrastructure":"\u26A1","Products & Apps":"\uD83D\uDCF1","General":"\uD83D\uDCF0"};
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var NAVY="#0a4a6e";
+var S={page:"overview",range:"all",src:"",cat:"",co:"",q:""};
+
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
-function col(n){return (CAT[n]||CAT.General).c}
+function tc(n){return TC[n]||TC.General}
+function ti(n){return TI[n]||TI.General}
+function pad(n){return n<10?"0"+n:""+n}
+function short(s,n){return s.length>n?s.slice(0,n-1)+"\u2026":s}
 function ago(iso){
  var s=(Date.now()-new Date(iso).getTime())/1000;
  if(s<3600)return Math.max(1,Math.round(s/60))+" min ago";
  if(s<86400)return Math.round(s/3600)+" hours ago";
  return Math.round(s/86400)+" days ago";
 }
-function countUp(el,to){
+function reduced(){return window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches}
+function setNum(el,to){
+ var from=parseInt(el.getAttribute("data-v")||"0",10);
+ el.setAttribute("data-v",to);
+ if(reduced()||from===to){el.textContent=to;return}
  var t0=performance.now();
  (function f(t){
-  var p=Math.min(1,(t-t0)/1000);
-  el.textContent=Math.round(to*(1-Math.pow(1-p,3)));
+  var p=Math.min(1,(t-t0)/600);
+  el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-p,3)));
   if(p<1)requestAnimationFrame(f);
  })(t0);
 }
+function raf2(fn){requestAnimationFrame(function(){requestAnimationFrame(fn)})}
 
-$("upd").textContent=D.updated;
-
-/* theme switch */
-function setThemeLabel(){
- $("theme").textContent=document.documentElement.getAttribute("data-theme")==="dark"?"Switch to light":"Switch to dark";
-}
-setThemeLabel();
-$("theme").onclick=function(){
- var n=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";
- document.documentElement.setAttribute("data-theme",n);
- try{localStorage.setItem("aipulse-theme",n)}catch(e){}
- setThemeLabel();
-};
-
-/* headline numbers */
-var total=D.articles.length;
-if(total===0){
- $("leadline").textContent="No stories could be fetched right now. The next daily run will try again.";
-}else{
- var topCat=D.cats.length?D.cats[0][0]:"General";
- $("leadline").textContent=total+" fresh AI stories from "+D.sources.length+" sources. "+topCat+" is the biggest topic right now.";
-}
-countUp($("n1"),total);
-countUp($("n2"),D.last_day);
-countUp($("n3"),D.sources.length);
-$("n4").textContent=D.companies.length?D.companies[0][0]:"None yet";
-
-/* topic donut */
-(function(){
- var svg=$("donut"),R=62,C=2*Math.PI*R,tot=0,cum=0,h="",lg="";
- D.cats.forEach(function(c){tot+=c[1]});
- if(!tot)tot=1;
- h+='<circle cx="80" cy="80" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="20"/>';
- D.cats.forEach(function(c){
-  var f=c[1]/tot*C;
-  h+='<circle class="seg" cx="80" cy="80" r="'+R+'" fill="none" stroke="'+col(c[0])+'" stroke-width="20" style="stroke-dasharray:0 '+C+';stroke-dashoffset:'+(-cum)+'" data-d="'+f+' '+(C-f)+'" transform="rotate(-90 80 80)"/>';
-  cum+=f;
-  lg+='<li style="--c:'+col(c[0])+'"><i></i>'+esc(c[0])+'<b>'+c[1]+'</b></li>';
- });
- h+='<text class="big" x="80" y="82" text-anchor="middle">'+total+'</text><text class="small" x="80" y="98" text-anchor="middle">stories</text>';
- svg.innerHTML=h;
- $("legend").innerHTML=lg;
- requestAnimationFrame(function(){requestAnimationFrame(function(){
-  var segs=svg.querySelectorAll(".seg");
-  for(var i=0;i<segs.length;i++)segs[i].style.strokeDasharray=segs[i].getAttribute("data-d");
- })});
-})();
-
-/* ticker */
-(function(){
- var items=D.articles.slice(0,10);
- if(!items.length){$("track").parentNode.hidden=true;return}
- var one=items.map(function(a){
-  return '<a href="'+esc(a.link)+'" target="_blank" rel="noopener" style="--c:'+col(a.cat)+'"><i></i>'+esc(a.title)+'</a>';
- }).join("");
- $("track").innerHTML=one+'<span style="display:contents" aria-hidden="true">'+one+'</span>';
- $("track").style.setProperty("--dur",(items.length*7)+"s");
-})();
-
-/* bar charts */
-function bars(id,rows,colorFn,emptyText){
- var box=$(id);
- if(!rows.length){box.innerHTML='<p class="note">'+emptyText+'</p>';return}
- var max=1;
- rows.forEach(function(r){if(r[1]>max)max=r[1]});
- box.innerHTML=rows.map(function(r,i){
-  return '<div class="bar"><span class="bl" title="'+esc(r[0])+'">'+esc(r[0])+'</span><div class="bt"><i data-w="'+(r[1]/max*100)+'" style="background:'+colorFn(r[0],i)+'"></i></div><span class="bv">'+r[1]+'</span></div>';
- }).join("");
- requestAnimationFrame(function(){requestAnimationFrame(function(){
-  var bs=box.querySelectorAll("i");
-  for(var i=0;i<bs.length;i++)bs[i].style.width=bs[i].getAttribute("data-w")+"%";
- })});
-}
-var PAL=["#9b8cff","#3ddc97","#ff6b81","#ffc857","#4cc9f0","#ff9f68","#c792ea","#7bdff2"];
-bars("companies",D.companies,function(n,i){return PAL[i%PAL.length]},"No company names showed up in today's headlines.");
-bars("sources",D.sources,function(n,i){return PAL[(i+3)%PAL.length]},"No sources responded.");
-
-/* filters and cards */
-var state={q:"",cat:""};
-function chips(){
- var h='<button class="chip" type="button" data-cat="" aria-pressed="'+(state.cat===""?"true":"false")+'">All topics</button>';
- D.cats.forEach(function(c){
-  h+='<button class="chip" type="button" data-cat="'+esc(c[0])+'" style="--c:'+col(c[0])+'" aria-pressed="'+(state.cat===c[0]?"true":"false")+'"><i></i>'+esc(c[0])+' ('+c[1]+')</button>';
- });
- $("chips").innerHTML=h;
-}
-function card(a){
- var c=CAT[a.cat]||CAT.General;
- return '<article class="card" style="--c:'+c.c+'">'+
-  '<a class="thumb" href="'+esc(a.link)+'" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><span class="ph">'+c.i+'</span>'+
-  (a.img?'<img src="'+esc(a.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</a>'+
-  '<div class="body"><div class="tag"><i></i>'+esc(a.cat)+'</div>'+
-  '<h3><a href="'+esc(a.link)+'" target="_blank" rel="noopener">'+esc(a.title)+'</a></h3>'+
-  (a.sum?'<p>'+esc(a.sum)+'</p>':'')+
-  '<div class="meta"><span>'+esc(a.src)+'</span><span>'+ago(a.t)+'</span></div></div></article>';
-}
-function render(){
- var q=state.q.toLowerCase();
- var list=D.articles.filter(function(a){
-  if(state.cat&&a.cat!==state.cat)return false;
+/* filtering. skip lets a chart ignore its own filter, like a Power BI cross-highlight */
+function filt(skip){
+ var now=Date.now(),q=S.q.toLowerCase();
+ return D.articles.filter(function(a){
+  var age=now-new Date(a.t).getTime();
+  if(S.range==="24h"&&age>864e5)return false;
+  if(S.range==="7d"&&age>6048e5)return false;
+  if(skip!=="src"&&S.src&&a.src!==S.src)return false;
+  if(skip!=="cat"&&S.cat&&a.cat!==S.cat)return false;
+  if(skip!=="co"&&S.co&&a.co.indexOf(S.co)<0)return false;
   if(q&&(a.title+" "+a.sum+" "+a.src).toLowerCase().indexOf(q)<0)return false;
   return true;
  });
- $("grid").innerHTML=list.map(card).join("");
- $("empty").hidden=list.length>0;
 }
-$("q").addEventListener("input",function(){state.q=this.value;render()});
-$("chips").addEventListener("click",function(e){
- var b=e.target.closest?e.target.closest(".chip"):null;
- if(!b)return;
- state.cat=b.getAttribute("data-cat");
- chips();render();
+function tally(list,fn){
+ var m={},o=[],k;
+ list.forEach(function(a){fn(a).forEach(function(key){m[key]=(m[key]||0)+1})});
+ for(k in m)o.push([k,m[k]]);
+ o.sort(function(x,y){return y[1]-x[1]||(x[0]<y[0]?-1:1)});
+ return o;
+}
+function niceMax(m){return m<4?4:Math.ceil(m/4)*4}
+
+/* smooth line through points, like the area chart in the reference */
+function smooth(pts,top,base){
+ var d="M"+pts[0][0]+","+pts[0][1],t=0.18,i;
+ function cl(y){return Math.min(base,Math.max(top,y))}
+ for(i=0;i<pts.length-1;i++){
+  var p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+  d+=" C"+(p1[0]+(p2[0]-p0[0])*t)+","+cl(p1[1]+(p2[1]-p0[1])*t)+" "+(p2[0]-(p3[0]-p1[0])*t)+","+cl(p2[1]-(p3[1]-p1[1])*t)+" "+p2[0]+","+p2[1];
+ }
+ return d;
+}
+function grid(M,W,pl,pr,top,base){
+ var g="";
+ [0,M/2,M].forEach(function(v){
+  var y=base-(v/M)*(base-top);
+  g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#dce8ef"/><text class="ax" x="'+(pl-8)+'" y="'+(y+4)+'" text-anchor="end">'+v+'</text>';
+ });
+ return g;
+}
+
+function areaChart(id,rows,sel){
+ var box=$(id);
+ if(!rows.length){box.innerHTML='<p class="note">No stories match these filters.</p>';return}
+ var W=640,H=270,pl=46,pr=26,pt=32,pb=46,base=H-pb,top=pt,mx=0,n=rows.length,pts=[],h="";
+ rows.forEach(function(r){if(r[1]>mx)mx=r[1]});
+ var M=niceMax(mx);
+ rows.forEach(function(r,i){
+  var x=n>1?pl+16+(W-pl-pr-32)*i/(n-1):(pl+W-pr)/2;
+  pts.push([x,base-(r[1]/M)*(base-top)]);
+ });
+ h+=grid(M,W,pl,pr,top,base);
+ if(n>1){
+  var line=smooth(pts,top,base);
+  h+='<path d="'+line+' L'+pts[n-1][0]+','+base+' L'+pts[0][0]+','+base+' Z" fill="rgba(10,74,110,.30)"/>';
+  h+='<path d="'+line+'" fill="none" stroke="'+NAVY+'" stroke-width="3"/>';
+ }
+ rows.forEach(function(r,i){
+  var x=pts[i][0],y=pts[i][1],dim=sel&&sel!==r[0];
+  h+='<g class="pt'+(dim?' dim':'')+'" data-src="'+esc(r[0])+'"><rect x="'+(x-44)+'" y="'+(top-12)+'" width="88" height="'+(base-top+60)+'" fill="transparent"/>'+
+   '<circle cx="'+x+'" cy="'+y+'" r="'+(sel===r[0]?7:5)+'" fill="'+NAVY+'" stroke="#fff" stroke-width="2"/>'+
+   '<text class="vl" x="'+x+'" y="'+(y-12)+'" text-anchor="middle">'+r[1]+'</text>'+
+   '<text class="xl" x="'+x+'" y="'+(H-18)+'" text-anchor="middle">'+esc(short(r[0],13))+'</text></g>';
+ });
+ box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Stories by source">'+h+'</svg>';
+}
+
+function columns(id,labels,vals,every,ariaLabel){
+ var box=$(id),total=0;
+ vals.forEach(function(v){total+=v});
+ if(!total){box.innerHTML='<p class="note">No stories match these filters.</p>';return}
+ var W=640,H=260,pl=40,pr=14,pt=28,pb=40,base=H-pb,top=pt,mx=0,n=vals.length,h="";
+ vals.forEach(function(v){if(v>mx)mx=v});
+ var M=niceMax(mx),bw=(W-pl-pr)/n,w=bw*0.62;
+ h+=grid(M,W,pl,pr,top,base);
+ vals.forEach(function(v,i){
+  var x=pl+bw*i+(bw-w)/2,bh=(v/M)*(base-top);
+  if(v>0)h+='<rect x="'+x+'" y="'+(base-bh)+'" width="'+w+'" height="'+bh+'" rx="3" fill="'+NAVY+'"/><text class="vl" x="'+(x+w/2)+'" y="'+(base-bh-6)+'" text-anchor="middle">'+v+'</text>';
+  if(i%every===0)h+='<text class="xl" x="'+(x+w/2)+'" y="'+(H-16)+'" text-anchor="middle">'+esc(labels[i])+'</text>';
+ });
+ box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(ariaLabel)+'">'+h+'</svg>';
+}
+
+function hbars(id,rows,attr,sel,colorFn,empty){
+ var box=$(id),max=1;
+ if(!rows.length){box.innerHTML='<p class="note">'+empty+'</p>';return}
+ rows.forEach(function(r){if(r[1]>max)max=r[1]});
+ box.innerHTML=rows.map(function(r){
+  var dim=sel&&sel!==r[0];
+  return '<div class="hb'+(dim?' dim':'')+'" data-'+attr+'="'+esc(r[0])+'"><span class="hl">'+esc(r[0])+'</span><div class="hbt"><i data-w="'+(r[1]/max*85)+'" style="background:'+colorFn(r[0])+'"></i><em>'+r[1]+'</em></div></div>';
+ }).join("");
+ raf2(function(){
+  var bs=box.querySelectorAll("i");
+  for(var i=0;i<bs.length;i++)bs[i].style.width=bs[i].getAttribute("data-w")+"%";
+ });
+}
+
+function renderOverview(){
+ var list=filt(),fresh=0,now=Date.now();
+ list.forEach(function(a){if(now-new Date(a.t).getTime()<=864e5)fresh++});
+ var pct=list.length?fresh/list.length*100:0;
+ $("gtxt").textContent=pct.toFixed(1)+"%";
+ raf2(function(){$("garc").style.strokeDasharray=(pct/100*282.74)+" 283"});
+
+ var rows=tally(filt("cat"),function(a){return[a.cat]}),tot=0,cum=0,R=62,C=2*Math.PI*R;
+ rows.forEach(function(r){tot+=r[1]});
+ var h='<circle cx="90" cy="90" r="'+R+'" fill="none" stroke="#e6eef3" stroke-width="30"/>',lg="";
+ rows.forEach(function(r){
+  var f=tot?r[1]/tot*C:0,dim=S.cat&&S.cat!==r[0];
+  h+='<circle class="seg" data-cat="'+esc(r[0])+'" cx="90" cy="90" r="'+R+'" fill="none" stroke="'+tc(r[0])+'" stroke-width="30" opacity="'+(dim?0.3:1)+'" style="stroke-dasharray:0 '+C+';stroke-dashoffset:'+(-cum)+'" data-d="'+f+' '+(C-f)+'" transform="rotate(-90 90 90)"/>';
+  cum+=f;
+  lg+='<li data-cat="'+esc(r[0])+'"'+(dim?' class="dim"':'')+'><i style="background:'+tc(r[0])+'"></i><span>'+esc(r[0])+'</span><b>'+r[1]+' ('+(tot?Math.round(r[1]/tot*1000)/10:0)+'%)</b></li>';
+ });
+ h+='<text class="dtxt" x="90" y="94" text-anchor="middle">'+tot+'</text><text class="dsub" x="90" y="110" text-anchor="middle">stories</text>';
+ $("donut").innerHTML=h;
+ $("legend").innerHTML=lg;
+ raf2(function(){
+  var s=$("donut").querySelectorAll(".seg");
+  for(var i=0;i<s.length;i++)s[i].style.strokeDasharray=s[i].getAttribute("data-d");
+ });
+
+ hbars("companies",tally(filt("co"),function(a){return a.co}).slice(0,8),"co",S.co,function(){return NAVY},"No company names showed up in these headlines.");
+ areaChart("area",tally(filt("src"),function(a){return[a.src]}),S.src);
+}
+
+function renderTopic(){
+ var rows=tally(filt("cat"),function(a){return[a.cat]}),tot=0,all=filt("cat");
+ rows.forEach(function(r){tot+=r[1]});
+ hbars("topicBars",rows,"cat",S.cat,tc,"No stories match these filters.");
+ var h='<tr><th>Topic</th><th>Stories</th><th>Share</th><th>Top source</th><th>Latest headline</th></tr>';
+ rows.forEach(function(r){
+  var sub=all.filter(function(a){return a.cat===r[0]}),ts=tally(sub,function(a){return[a.src]})[0];
+  h+='<tr data-cat="'+esc(r[0])+'"'+(S.cat===r[0]?' class="sel"':'')+'><td><span class="dot" style="background:'+tc(r[0])+'"></span>'+esc(r[0])+'</td><td>'+r[1]+'</td><td>'+(tot?Math.round(r[1]/tot*1000)/10:0)+'%</td><td>'+esc(ts?ts[0]:"")+'</td><td><a href="'+esc(sub[0].link)+'" target="_blank" rel="noopener">'+esc(sub[0].title)+'</a></td></tr>';
+ });
+ $("topicTable").innerHTML=rows.length?h:'<tr><td>No stories match these filters.</td></tr>';
+}
+
+function renderStories(){
+ var list=filt(),max=80;
+ $("storyTitle").textContent="Stories ("+list.length+")";
+ if(!list.length){$("storyList").innerHTML='<p class="note">No stories match these filters. Try Clear filters.</p>';return}
+ var h=list.slice(0,max).map(function(a){
+  return '<div class="sr"><a class="st" href="'+esc(a.link)+'" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">'+ti(a.cat)+
+   (a.img?'<img src="'+esc(a.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</a>'+
+   '<div><h4><a href="'+esc(a.link)+'" target="_blank" rel="noopener">'+esc(a.title)+'</a></h4>'+
+   (a.sum?'<p>'+esc(a.sum)+'</p>':'')+
+   '<div class="sm"><span><span class="dot" style="background:'+tc(a.cat)+'"></span>'+esc(a.cat)+'</span><span>'+esc(a.src)+'</span><span>'+ago(a.t)+'</span>'+(a.co.length?'<span>'+esc(a.co.join(", "))+'</span>':'')+'</div></div></div>';
+ }).join("");
+ if(list.length>max)h+='<p class="note">Showing the newest '+max+' of '+list.length+'. Use the filters to narrow it down.</p>';
+ $("storyList").innerHTML=h;
+}
+
+function renderSources(){
+ var rows=tally(filt("src"),function(a){return[a.src]}),all=filt("src");
+ hbars("srcBars",rows,"src",S.src,function(){return NAVY},"No stories match these filters.");
+ var h='<tr><th>Source</th><th>Stories</th><th>Top topic</th><th>Latest story</th><th>Last published</th></tr>';
+ rows.forEach(function(r){
+  var sub=all.filter(function(a){return a.src===r[0]}),tt=tally(sub,function(a){return[a.cat]})[0];
+  h+='<tr data-src="'+esc(r[0])+'"'+(S.src===r[0]?' class="sel"':'')+'><td>'+esc(r[0])+'</td><td>'+r[1]+'</td><td>'+(tt?'<span class="dot" style="background:'+tc(tt[0])+'"></span>'+esc(tt[0]):'')+'</td><td><a href="'+esc(sub[0].link)+'" target="_blank" rel="noopener">'+esc(sub[0].title)+'</a></td><td>'+ago(sub[0].t)+'</td></tr>';
+ });
+ $("srcTable").innerHTML=rows.length?h:'<tr><td>No stories match these filters.</td></tr>';
+}
+
+function renderDays(){
+ var list=filt(),counts={},hours=[],i,labels=[],vals=[],latest=null;
+ for(i=0;i<24;i++)hours.push(0);
+ list.forEach(function(a){
+  counts[a.d]=(counts[a.d]||0)+1;
+  hours[a.h]=(hours[a.h]||0)+1;
+  if(!latest||a.d>latest)latest=a.d;
+ });
+ if(latest){
+  var p=latest.split("-");
+  for(i=13;i>=0;i--){
+   var dt=new Date(+p[0],+p[1]-1,+p[2]-i),key=dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate());
+   labels.push(dt.getDate()+" "+MON[dt.getMonth()]);
+   vals.push(counts[key]||0);
+  }
+ }
+ columns("dayChart",labels,vals,2,"Stories by day");
+ var hl=[];
+ for(i=0;i<24;i++)hl.push(String(i));
+ columns("hourChart",hl,hours,3,"Stories by hour of day");
+}
+
+function renderKpis(){
+ var list=filt(),now=Date.now(),fresh=0;
+ list.forEach(function(a){if(now-new Date(a.t).getTime()<=864e5)fresh++});
+ setNum($("k1"),list.length);
+ setNum($("k2"),fresh);
+ setNum($("k3"),tally(list,function(a){return[a.src]}).length);
+ setNum($("k4"),tally(list,function(a){return[a.cat]}).length);
+ setNum($("k5"),tally(list,function(a){return a.co}).length);
+}
+
+var PAGES={overview:renderOverview,topic:renderTopic,stories:renderStories,sources:renderSources,days:renderDays};
+function renderAll(){
+ $("f-range").value=S.range;$("f-src").value=S.src;$("f-cat").value=S.cat;$("f-co").value=S.co;
+ renderKpis();
+ PAGES[S.page]();
+}
+function showPage(p){
+ S.page=p;
+ Object.keys(PAGES).forEach(function(k){$("p-"+k).hidden=(k!==p)});
+ var bs=document.querySelectorAll(".nav button");
+ for(var i=0;i<bs.length;i++){
+  var on=bs[i].getAttribute("data-page")===p;
+  bs[i].className=on?"on":"";
+  if(on)bs[i].setAttribute("aria-current","page");else bs[i].removeAttribute("aria-current");
+ }
+ renderAll();
+}
+
+/* setup */
+$("upd").textContent=D.updated;
+function fill(id,rows){
+ var h='<option value="">All</option>';
+ rows.forEach(function(r){h+='<option value="'+esc(r[0])+'">'+esc(r[0])+' ('+r[1]+')</option>'});
+ $(id).innerHTML=h;
+}
+fill("f-src",D.sources);fill("f-cat",D.cats);fill("f-co",D.companies);
+var MAP={"f-range":"range","f-src":"src","f-cat":"cat","f-co":"co"};
+Object.keys(MAP).forEach(function(id){
+ $(id).addEventListener("change",function(){S[MAP[id]]=this.value;renderAll()});
 });
-chips();render();
+$("f-q").addEventListener("input",function(){S.q=this.value;renderAll()});
+$("clear").addEventListener("click",function(){
+ S.range="all";S.src="";S.cat="";S.co="";S.q="";$("f-q").value="";renderAll();
+});
+document.querySelector(".nav").addEventListener("click",function(e){
+ var b=e.target.closest?e.target.closest("button"):null;
+ if(b)showPage(b.getAttribute("data-page"));
+});
+document.addEventListener("click",function(e){
+ var el=e.target.closest?e.target.closest("[data-co],[data-cat],[data-src]"):null;
+ if(!el)return;
+ var keys=["co","cat","src"];
+ for(var i=0;i<keys.length;i++){
+  var v=el.getAttribute("data-"+keys[i]);
+  if(v!==null)S[keys[i]]=(S[keys[i]]===v)?"":v;
+ }
+ renderAll();
+});
+showPage("overview");
 </script>
 </body>
 </html>
@@ -419,9 +626,8 @@ chips();render();
 
 page = TEMPLATE.replace("__DATA__", blob)
 
-
 os.makedirs("site", exist_ok=True)
 with open("site/index.html", "w", encoding="utf-8") as f:
     f.write(page)
 
-print(f"Dashboard built with {len(articles)} stories from {len(src_count)} sources.")
+print(f"Dashboard built with {len(articles)} stories from {len(data['sources'])} sources.")
